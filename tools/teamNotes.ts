@@ -5,6 +5,7 @@ import {
   CreateNoteOptionsSchema,
   UpdateNoteOptionsSchema,
 } from "../utils/schemas.js";
+import { hackmdFetch } from "../utils/apiHelper.js";
 
 export function registerTeamNotesApiTools(server: McpServer, client: API) {
   // Tool: List team notes
@@ -29,6 +30,37 @@ export function registerTeamNotesApiTools(server: McpServer, client: API) {
               text: JSON.stringify(notes, null, 2),
             },
           ],
+        };
+      } catch (error: any) {
+        return {
+          content: [{ type: "text", text: `Error: ${error.message}` }],
+          isError: true,
+        };
+      }
+    },
+  );
+
+  // Tool: Get a team note by ID
+  server.tool(
+    "get_team_note",
+    "Get a single note in a team by its ID",
+    {
+      teamPath: z.string().describe("Team path"),
+      noteId: z.string().describe("Note ID"),
+    },
+    {
+      title: "Get a team note",
+      readOnlyHint: true,
+      openWorldHint: true,
+    },
+    async ({ teamPath, noteId }) => {
+      try {
+        const note = await hackmdFetch(
+          client,
+          `/teams/${teamPath}/notes/${noteId}`,
+        );
+        return {
+          content: [{ type: "text", text: JSON.stringify(note, null, 2) }],
         };
       } catch (error: any) {
         return {
@@ -92,7 +124,12 @@ export function registerTeamNotesApiTools(server: McpServer, client: API) {
     },
     async ({ teamPath, noteId, options }) => {
       try {
-        const result = await client.updateTeamNote(teamPath, noteId, options);
+        const result = await hackmdFetch(
+          client,
+          `/teams/${teamPath}/notes/${noteId}`,
+          "PATCH",
+          options,
+        );
         return {
           content: [
             {

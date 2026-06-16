@@ -59,7 +59,10 @@ export const CreateNoteOptionsSchema = z.object({
 });
 
 export const UpdateNoteOptionsSchema = z.object({
-  content: z.string().optional().describe("New note content"),
+  title: z.string().optional().describe("Note title"),
+  content: z.string().optional().describe("Note content"),
+  tags: z.array(z.string()).optional().describe("Note tags"),
+  description: z.string().optional().describe("Note description"),
   readPermission: z
     .enum([
       NotePermissionRole.OWNER,
@@ -77,4 +80,45 @@ export const UpdateNoteOptionsSchema = z.object({
     .optional()
     .describe("Write permission"),
   permalink: z.string().optional().describe("Custom permalink"),
+  parentFolderId: z.string().optional().describe("Parent folder ID"),
+});
+
+export const CreateFolderOptionsSchema = z.object({
+  name: z.string().describe("Folder name"),
+  icon: z
+    .string()
+    .optional()
+    .describe(
+      "Folder icon as emoji unified codepoint (e.g. '1F525' for 🔥, '2764-FE0F' for ❤️)",
+    ),
+  color: z
+    .string()
+    .optional()
+    .describe("Folder display color in hex format (e.g. '#FF6B6B')"),
+  description: z.string().optional().describe("Folder description"),
+  parentFolderId: z.string().optional().describe("Parent folder ID"),
+});
+
+export const UpdateFolderOptionsSchema = z.object({
+  name: z.string().optional().describe("Folder name"),
+  icon: z
+    .string()
+    .nullable()
+    .optional()
+    .describe("Folder icon as emoji unified codepoint (null to remove)"),
+  color: z
+    .string()
+    .nullable()
+    .optional()
+    .describe("Folder display color in hex format (null to remove)"),
+  description: z
+    .string()
+    .nullable()
+    .optional()
+    .describe("Folder description (null to remove)"),
+  parentFolderId: z
+    .string()
+    .nullable()
+    .optional()
+    .describe("Parent folder ID (null to move to root)"),
 });

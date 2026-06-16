@@ -5,6 +5,7 @@ import {
   CreateNoteOptionsSchema,
   UpdateNoteOptionsSchema,
 } from "../utils/schemas.js";
+import { hackmdFetch } from "../utils/apiHelper.js";
 
 export function registerUserNotesApiTools(server: McpServer, client: API) {
   // Tool: List user's notes
@@ -120,7 +121,7 @@ export function registerUserNotesApiTools(server: McpServer, client: API) {
     },
     async ({ noteId, payload }) => {
       try {
-        const result = await client.updateNote(noteId, payload);
+        const result = await hackmdFetch(client, `/notes/${noteId}`, "PATCH", payload);
         return {
           content: [
             {
@@ -160,6 +161,57 @@ export function registerUserNotesApiTools(server: McpServer, client: API) {
             {
               type: "text",
               text: `Note ${noteId} deleted successfully:\n${JSON.stringify(result, null, 2)}`,
+            },
+          ],
+        };
+      } catch (error: any) {
+        return {
+          content: [{ type: "text", text: `Error: ${error.message}` }],
+          isError: true,
+        };
+      }
+    },
+  );
+
+  // Tool: Upload image to a note
+  server.tool(
+    "upload_note_image",
+    "Upload an image to a note and get back the image URL",
+    {
+      noteId: z.string().describe("Note ID"),
+      base64Image: z.string().describe("Base64-encoded image data"),
+      contentType: z
+        .string()
+        .describe("Image MIME type (e.g. 'image/png', 'image/jpeg')"),
+      filename: z
+        .string()
+        .optional()
+        .describe("Filename for the uploaded image"),
+    },
+    {
+      title: "Upload a note image",
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: true,
+    },
+    async ({ noteId, base64Image, contentType, filename }) => {
+      try {
+        const buffer = Buffer.from(base64Image, "base64");
+        const blob = new Blob([buffer], { type: contentType });
+        const formData = new FormData();
+        formData.append("image", blob, filename ?? "image");
+        const result = await hackmdFetch(
+          client,
+          `/notes/${noteId}/images`,
+          "POST",
+          formData,
+        );
+        return {
+          content: [
+            {
+              type: "text",
+              text: `Image uploaded successfully:\n${JSON.stringify(result, null, 2)}`,
             },
           ],
         };
